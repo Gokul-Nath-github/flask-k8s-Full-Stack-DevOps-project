@@ -1,9 +1,7 @@
 # flask-k8s — Production-Pattern DevOps on a Free Tier
 
-> A Python Flask app deployed on Kubernetes (k3s) running on a single AWS EC2 t2.micro instance — provisioned with Terraform, shipped via GitHub Actions CI/CD, and monitored with Prometheus & Grafana.
+> A Python Flask app deployed on Kubernetes (k3s) running on a single AWS EC2 t2.micro instance provisioned with Terraform, shipped via GitHub Actions CI/CD, and monitored with Prometheus & Grafana.
 
-![CI](https://github.com/YOUR_GITHUB_USERNAME/flask-k8s/actions/workflows/ci.yml/badge.svg)
-![CD](https://github.com/YOUR_GITHUB_USERNAME/flask-k8s/actions/workflows/cd.yml/badge.svg)
 
 ---
 
@@ -414,6 +412,6 @@ Move `terraform.tfstate` to an S3 bucket with DynamoDB state locking. Necessary 
 ---
 
 ## Author
-
+Gokul Nath
 Built as a learning project to demonstrate end-to-end DevOps on AWS free tier.  
 Feel free to fork, break things, and rebuild them.
