@@ -333,9 +333,7 @@ kubectl port-forward svc/kube-prometheus-stack-prometheus \
 # Active alert rules: PodRestartingTooOften, PodNotReady, DeploymentReplicasMismatch
 ```
 
-**Screenshot placeholder:**
-```
-[ screenshot: Grafana dashboard ID 315 showing cluster CPU, RAM, pod count ]
+
 ```
 
 ---
