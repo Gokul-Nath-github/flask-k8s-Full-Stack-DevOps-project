@@ -1,0 +1,84 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flask-hello
+  namespace: production
+  labels:
+    app: flask-hello
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: flask-hello          # must match template.metadata.labels below
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1         # never take both pods down at once
+      maxSurge: 1               # allow one extra pod during rollout
+  template:
+    metadata:
+      labels:
+        app: flask-hello
+    spec:
+      containers:
+        - name: flask-hello
+          image: docker.io/YOUR_DOCKERHUB_USERNAME/flask-hello:latest
+          ports:
+            - containerPort: 5000
+
+          # ── Environment from ConfigMap ───────────────────────────────────
+          envFrom:
+            - configMapRef:
+                name: flask-config    # injects APP_ENV and LOG_LEVEL
+
+          # ── Environment from Secret ──────────────────────────────────────
+          env:
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: flask-secrets
+                  key: API_KEY
+
+          # ── Resource limits ──────────────────────────────────────────────
+          # requests = what k8s reserves on the node
+          # limits   = hard ceiling – container is killed if it exceeds this
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "100m"
+              memory: "128Mi"
+
+          # ── Readiness probe ──────────────────────────────────────────────
+          # Pod only receives traffic when this passes.
+          # Fails → pod removed from Service endpoints (no traffic). Not restarted.
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 5    # give Flask time to start
+            periodSeconds: 10
+            failureThreshold: 3
+
+          # ── Liveness probe ───────────────────────────────────────────────
+          # Fails → kubelet kills and restarts the container.
+          # Start it later than readiness so a slow start doesn't cause a restart loop.
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            failureThreshold: 3
+
+      # k8s will not schedule the two replicas on the same node if you have
+      # multiple nodes. On a single-node k3s cluster this has no effect but
+      # it's correct practice to include it.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: flask-hello

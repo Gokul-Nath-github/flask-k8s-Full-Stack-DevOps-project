@@ -1,0 +1,61 @@
+# prometheus-values.yaml
+# Overrides for kube-prometheus-stack tuned for a t2.micro (1 vCPU, 1GB RAM).
+# Default stack uses ~1.5GB RAM — this cuts it to ~400MB.
+
+grafana:
+  enabled: true
+  adminPassword: "admin123"      # change this; or delete line to auto-generate
+  persistence:
+    enabled: false               # no PVC — dashboards reset on pod restart (fine for dev)
+  resources:
+    requests:
+      cpu: 50m
+      memory: 100Mi
+    limits:
+      cpu: 200m
+      memory: 200Mi
+
+prometheus:
+  prometheusSpec:
+    retention: 6h                # short retention to avoid filling the 30GB volume
+    resources:
+      requests:
+        cpu: 100m
+        memory: 200Mi
+      limits:
+        cpu: 500m
+        memory: 400Mi
+    # Tell Prometheus to pick up PrometheusRule objects with this label
+    ruleSelector:
+      matchLabels:
+        release: kube-prometheus-stack
+    # Tell Prometheus to pick up ServiceMonitor objects with this label
+    serviceMonitorSelector:
+      matchLabels:
+        release: kube-prometheus-stack
+
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+      limits:
+        cpu: 100m
+        memory: 64Mi
+
+# Disable heavy components we don't need
+kubeStateMetrics:
+  enabled: true                  # needed for pod restart alerts — keep it
+nodeExporter:
+  enabled: true                  # node-level CPU/RAM metrics — keep it
+
+# These components don't exist on k3s/single-node — disable to avoid errors
+kubeEtcd:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false

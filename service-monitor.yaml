@@ -1,0 +1,40 @@
+---
+# ── Step 1: Add prometheus-client to your Flask app ─────────────────
+# requirements.txt: add prometheus-client==0.20.0
+#
+# app.py additions:
+#   from prometheus_client import Counter, Histogram, make_wsgi_app
+#   from werkzeug.middleware.dispatcher import DispatcherMiddleware
+#
+#   REQUEST_COUNT = Counter('flask_requests_total', 'Total requests', ['method', 'endpoint'])
+#   REQUEST_LATENCY = Histogram('flask_request_latency_seconds', 'Request latency', ['endpoint'])
+#
+#   # Mount /metrics endpoint
+#   app.wsgi_app = DispatcherMiddleware(app.wsgi_app, {'/metrics': make_wsgi_app()})
+#
+# ── Step 2: Expose /metrics on the Service ───────────────────────────
+# Add a second port to service.yaml:
+#   - name: metrics
+#     port: 9090
+#     targetPort: 5000      # same container port, different path
+#
+# ── Step 3: Apply this ServiceMonitor ────────────────────────────────
+# This tells Prometheus Operator to scrape /metrics from your pods.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: flask-hello-monitor
+  namespace: monitoring          # lives in monitoring, watches production
+  labels:
+    release: kube-prometheus-stack
+spec:
+  namespaceSelector:
+    matchNames:
+      - production               # scrape pods in the production namespace
+  selector:
+    matchLabels:
+      app: flask-hello           # matches your Service's label
+  endpoints:
+    - port: http                 # matches the port name in service.yaml
+      path: /metrics
+      interval: 15s              # scrape every 15 seconds
